@@ -4,12 +4,15 @@ How to cut a release, what each workflow makes, and the one-time setup they need
 
 ## Cut a release
 
-1. Set `version` in `[workspace.package]` in the root `Cargo.toml`. Run `cargo check` so `Cargo.lock` follows.
-2. Run `mise run check`.
-3. Commit only the version change as `release: X.Y.Z`, for example `release: 0.3.0`. The tag keeps its `v`.
-4. Tag that commit and push: `git tag -a v0.2.0 -m v0.2.0 && git push origin main v0.2.0`.
+[bump](https://bump.lukeed.com) makes the release commit and its tag. mise pins it, so run it in a shell where mise is active.
 
-A tag always sits on its own release commit, the one that sets the version. Never tag another commit, even when the version is already right: bump it.
+1. Start on a clean `main` that is level with `origin/main`.
+2. Run `mise run check`.
+3. Run `bump <patch|minor|major> --dryrun` and read the `BUMP` line.
+4. Run the same command without `--dryrun`. It sets `version` in `[workspace.package]` and `Cargo.lock`, commits them as `release: X.Y.Z`, and adds the annotated tag `vX.Y.Z`.
+5. Push the branch and the new tag by name: `git push origin main v0.3.0`. Do not use `--follow-tags`, because it also pushes older local tags.
+
+A tag always sits on its own release commit, the one that sets the version. Never tag a commit by hand: run bump. `bump.json` sets the commit subject; the tag uses bump's default `v{version}`.
 
 The tag starts `.github/workflows/release.yml`. The tag must be `v` plus the `rodeo` package version, or the `cli` jobs stop.
 
