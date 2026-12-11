@@ -130,7 +130,10 @@ struct Fixture {
 
 impl Fixture {
     async fn start() -> Self {
-        let core = TestCore::start().await;
+        Self::on(TestCore::start().await)
+    }
+
+    fn on(core: TestCore) -> Self {
         let tmux = Tmux::start(&core);
         Self { tmux, core }
     }
@@ -228,4 +231,54 @@ async fn rodeo_shows_the_same_layout_after_a_restart() {
         !t.dead() && t.text().matches('┌').count() == 2 && t.text().contains('$')
     })
     .await;
+}
+
+#[tokio::test]
+async fn rodeo_starts_when_a_closed_terminal_is_a_tab_root() {
+    let core = TestCore::start().await;
+    let client = core.client().await;
+    let mut shells = Vec::new();
+    for _ in 0..2 {
+        let shell = client
+            .run(&hc::RunParams {
+                line: Some("sleep 600".into()),
+                ..hc::RunParams::default()
+            })
+            .await
+            .expect("terminal.run");
+        shells.push(shell.address);
+    }
+    let (live, gone) = (&shells[0], &shells[1]);
+    client.kill(gone).await.expect("terminal.kill");
+    let tab = "tb11111111111111111111111111111111";
+    let root = "tb22222222222222222222222222222222";
+    let seeded = serde_json::json!({"spaces": [{
+        "id": "sp00000000000000000000000000000000", "name": "", "folder": "/",
+        "tabs": [
+            {"id": tab, "name": "", "root": {"id": tab, "type": "row", "children": [
+                {"id": "p1111111111111111111111111111111", "type": "block", "content": {"terminal": live}},
+            ]}},
+            {"id": root, "name": "", "root":
+                {"id": "p2222222222222222222222222222222", "type": "block", "content": {"terminal": gone}},
+            },
+        ],
+    }]});
+    let version = client
+        .doc_get(doc::NAME, None)
+        .await
+        .expect("doc.get")
+        .version;
+    client
+        .doc_set(doc::NAME, &seeded, version, None)
+        .await
+        .expect("doc.set");
+    let fixture = Fixture::on(core);
+    let doc = until_stored(&client, 1).await;
+    assert_eq!(&doc.addresses(), std::slice::from_ref(live));
+    assert!(doc.tab(root).is_none());
+    fixture
+        .tmux
+        .until("the sidebar", |t| t.text().contains(" rodeo▍"))
+        .await;
+    assert!(!fixture.tmux.dead(), "{}", fixture.tmux.text());
 }

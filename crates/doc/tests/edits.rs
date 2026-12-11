@@ -681,3 +681,29 @@ fn gone_terminals_lose_their_panes_tabs_and_spaces() {
     assert_eq!(d.spaces.len(), 1);
     assert_eq!(d.remove_gone(|_| false), []);
 }
+
+#[test]
+fn a_gone_terminal_at_a_tab_root_closes_the_tab() {
+    let mut d = doc(json!({"spaces": [space("sp1", json!([
+        tab("tb1", json!([term("p1", "t1")])),
+        {"id": "tb2", "name": "", "root": term("p2", "t2")},
+    ]))]}));
+    assert_eq!(
+        d.remove_gone(|a| a == "t2"),
+        [Closed {
+            panes: strings(&["p2"]),
+            tabs: strings(&["tb2"]),
+            terminals: strings(&["t2"]),
+            space: None,
+        }]
+    );
+    assert_eq!(
+        d.to_value(),
+        json!({"spaces": [space("sp1", json!([tab("tb1", json!([term("p1", "t1")]))]))]})
+    );
+    let mut d = doc(
+        json!({"spaces": [space("sp1", json!([{"id": "tb1", "name": "", "root": term("p1", "t1")}]))]}),
+    );
+    assert_eq!(d.close_pane("p1").unwrap().space, Some("sp1".into()));
+    assert_eq!(d.to_value(), json!({"spaces": []}));
+}

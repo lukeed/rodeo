@@ -260,6 +260,10 @@ impl Document {
         self.pane(pane)
             .ok_or_else(|| Error::NoPane(pane.to_owned()))?;
         let tab = self.tab_of_mut(pane).expect("the pane is in a tab");
+        if tab.root.id == pane {
+            let id = tab.id.clone();
+            return self.close_tab(&id);
+        }
         let removed = tab.root.remove(pane).expect("the tab holds the pane");
         let mut closed = Closed {
             panes: vec![pane.to_owned()],
