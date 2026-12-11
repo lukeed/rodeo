@@ -1,0 +1,4 @@
+{
+  "$schema": "https://unpkg.com/bump/schema.json",
+  "message": "release: {version}"
+}
