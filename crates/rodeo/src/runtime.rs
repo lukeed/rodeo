@@ -108,6 +108,8 @@ where
         if self.app.full_redraw {
             self.app.full_redraw = false;
             let _ = self.terminal.clear();
+            let cleared = self.app.graphics.clear();
+            self.app.out.extend_from_slice(cleared.as_bytes());
         }
         let app = &mut self.app;
         if let Err(error) = self.terminal.draw(|frame| crate::render::draw(app, frame)) {
