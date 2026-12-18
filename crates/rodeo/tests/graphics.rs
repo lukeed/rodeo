@@ -1,7 +1,7 @@
 mod common;
 
 use common::{Harness, run};
-use crossterm::event::{KeyCode, KeyModifiers, MouseButton, MouseEventKind};
+use crossterm::event::{Event, KeyCode, KeyModifiers, MouseButton, MouseEventKind};
 use ratatui::layout::{Position, Rect};
 use rodeo::graphics::host_image_id;
 
@@ -82,6 +82,36 @@ fn kitty_images_pass_through_at_the_pane_offset() {
             h.screen();
             h.host_output()
                 .contains(&format!("\x1b_Ga=d,d=I,i={id},q=2;"))
+        })
+        .await;
+    });
+}
+
+#[test]
+fn a_focus_redraw_places_images_again() {
+    run(|| async {
+        let mut h = Harness::start().await;
+        h.ready().await;
+        let address = h.focused_address().expect("a pane");
+        h.typed(&show_image()).await;
+        h.until("the image in the pane", |h| {
+            placement_at(h, &address).is_some()
+        })
+        .await;
+        let id = host_image_id(&address, 5);
+        let (x, y) = placement_at(&h, &address).expect("a placement");
+        let place = format!("\x1b[{};{}H\x1b_Ga=p,i={id},", y + 1, x + 1);
+        h.until("the placement", |h| {
+            h.screen();
+            h.host_output().contains(&place)
+        })
+        .await;
+        h.send(Event::FocusLost);
+        h.send(Event::FocusGained);
+        h.pump().await;
+        h.until("the placement again", |h| {
+            h.screen();
+            h.host_output().matches(&place).count() == 2
         })
         .await;
     });
