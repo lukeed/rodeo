@@ -132,7 +132,7 @@ Fixed keys in overlays and fields: keybind help, Goto picker, settings, name dia
 | Agent notification toasts | match | |
 | Endpoint notices and lifecycle banner | hc | From machine states in `machine.list` and the events stream. |
 | Unavailable state ("Select a connected machine") | hc | When hc is not reachable or a machine's doc cannot be read. The rodeo hat and wordmark show centered above the status line. |
-| Kitty graphics | match | Pass-through to the host terminal with pane offset and clipping. Toasts, banners, the mode bar, popups, overlays, selections and copy-mode highlights cut the image to their exact cells, as in Herdr. Images inside a popup terminal are not shown. |
+| Kitty graphics | match | Pass-through to the host terminal with pane offset and clipping. Toasts, banners, the mode bar, popups, overlays, selections and copy-mode highlights cut the image to their exact cells, as in Herdr. Images inside a popup terminal are not shown. A pane on this machine may also send an image as a file, a temporary file or shared memory; a pane on another machine may not. |
 
 ## Overlays
 

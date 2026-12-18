@@ -134,3 +134,24 @@ fn image_data_split_across_feeds() {
     assert_eq!(t.graphics().placements.len(), 1);
     assert_eq!(t.row_text(t.viewport_top()).as_deref(), Some(""));
 }
+
+#[test]
+fn file_media_are_read_when_allowed() {
+    use base64::Engine;
+    let path = std::env::temp_dir().join(format!("rodeo-vt-kitty-{}.rgb", std::process::id()));
+    std::fs::write(&path, [255, 0, 0]).unwrap();
+    let name = base64::engine::general_purpose::STANDARD.encode(path.to_str().unwrap());
+    let mut t = Terminal::new(
+        20,
+        5,
+        Options {
+            image_files: true,
+            ..Options::default()
+        },
+    )
+    .unwrap();
+    t.feed(&apc("i=36,a=q,t=f,f=24,s=1,v=1", &name));
+    let reply = t.take_replies();
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!(reply, b"\x1b_Gi=36;OK\x1b\\");
+}
