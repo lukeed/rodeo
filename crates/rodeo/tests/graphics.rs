@@ -87,6 +87,47 @@ fn kitty_images_pass_through_at_the_pane_offset() {
     });
 }
 
+fn show_placeholder_image() -> String {
+    let cell = "\\364\\216\\273\\256";
+    let (first, second) = ("\\314\\205", "\\314\\215");
+    format!(
+        "printf '\\033_Ga=T,U=1,f=100,i=7,c=4,r=2,q=2;{PNG_2X2}\\033\\\\\\033[38;5;7m{cell}{first}{first}{cell}{cell}{cell}\\n{cell}{second}{first}{cell}{cell}{cell}\\033[39m\\n'\r"
+    )
+}
+
+#[test]
+fn placeholder_cells_show_a_virtual_image() {
+    run(|| async {
+        let mut h = Harness::start().await;
+        h.ready().await;
+        let address = h.focused_address().expect("a pane");
+        h.typed(&show_placeholder_image()).await;
+        h.until("both rows of the image", |h| {
+            h.app().panes.get(&address).is_some_and(|pane| {
+                pane.term
+                    .graphics()
+                    .placements
+                    .first()
+                    .is_some_and(|placement| placement.rows == 2)
+            })
+        })
+        .await;
+        let id = host_image_id(&address, 7);
+        let (x, y) = placement_at(&h, &address).expect("a placement");
+        let place = format!("\x1b[{};{}H\x1b_Ga=p,i={id},", y + 1, x + 1);
+        h.until("the placement", |h| {
+            h.screen();
+            let out = h.host_output();
+            out.match_indices(&place).any(|(at, _)| {
+                let rest = &out[at..];
+                let end = rest.find("\x1b\\").unwrap_or(rest.len());
+                rest[..end].contains(",c=4,r=2,z=0,C=1,q=2")
+            })
+        })
+        .await;
+    });
+}
+
 #[test]
 fn disabled_graphics_send_nothing_to_the_host() {
     run(|| async {

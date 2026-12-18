@@ -134,3 +134,50 @@ fn image_data_split_across_feeds() {
     assert_eq!(t.graphics().placements.len(), 1);
     assert_eq!(t.row_text(t.viewport_top()).as_deref(), Some(""));
 }
+
+fn placeholder(row: char, col: char) -> String {
+    format!("\u{10EEEE}{row}{col}")
+}
+
+#[test]
+fn placeholder_cells_place_a_virtual_image() {
+    let mut t = term(20, 5);
+    t.feed(&apc("i=42,a=T,U=1,f=24,s=2,v=1,c=4,r=2,q=2", RGB_2X1));
+    assert_eq!(t.graphics().placements, NONE);
+    let (first, second) = ('\u{0305}', '\u{030D}');
+    let marks = ['\u{0305}', '\u{030D}', '\u{030E}', '\u{0310}'];
+    let mut text = String::from("ab\x1b[38;5;42m");
+    for row in [first, second] {
+        text.push_str("\x1b[3G");
+        for col in marks {
+            text.push_str(&placeholder(row, col));
+        }
+        text.push_str("\r\n");
+    }
+    t.feed(text.as_bytes());
+    let placements = t.graphics().placements;
+    assert_eq!(placements.len(), 1, "{placements:?}");
+    let placement = placements[0];
+    assert_eq!((placement.image, placement.col, placement.row), (42, 2, 0));
+    assert_eq!((placement.cols, placement.rows), (4, 2));
+    assert_eq!((placement.source_x, placement.source_width), (0, 2));
+    assert_eq!((placement.source_y, placement.source_height), (0, 1));
+}
+
+#[test]
+fn placeholder_cells_without_marks_continue_the_run() {
+    let mut t = term(20, 5);
+    t.feed(&apc("i=42,a=T,U=1,f=24,s=2,v=1,c=4,r=1,q=2", RGB_2X1));
+    t.feed("\x1b[38;5;42m\u{10EEEE}\u{0305}\u{0305}\u{10EEEE}\u{10EEEE}\u{10EEEE}".as_bytes());
+    let placements = t.graphics().placements;
+    assert_eq!(placements.len(), 1, "{placements:?}");
+    assert_eq!((placements[0].cols, placements[0].rows), (4, 1));
+}
+
+#[test]
+fn placeholder_cells_of_an_unknown_image_place_nothing() {
+    let mut t = term(20, 5);
+    t.feed(&apc("i=42,a=T,U=1,f=24,s=2,v=1,c=4,r=1,q=2", RGB_2X1));
+    t.feed("\x1b[38;5;43m\u{10EEEE}\u{0305}\u{0305}".as_bytes());
+    assert_eq!(t.graphics().placements, NONE);
+}
