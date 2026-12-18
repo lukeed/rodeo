@@ -41,6 +41,7 @@ pub enum Event {
 pub struct Options {
     pub scrollback_bytes: usize,
     pub image_bytes: u64,
+    pub image_files: bool,
 }
 
 impl Default for Options {
@@ -48,6 +49,7 @@ impl Default for Options {
         Self {
             scrollback_bytes: 10_000_000,
             image_bytes: 320_000_000,
+            image_files: false,
         }
     }
 }
@@ -123,9 +125,9 @@ impl Terminal {
         vt.set_mode(Mode::GRAPHEME_CLUSTER, true)?;
         crate::png::install()?;
         vt.set_kitty_image_storage_limit(options.image_bytes)?
-            .set_kitty_image_from_file_allowed(false)?
-            .set_kitty_image_from_temp_file_allowed(false)?
-            .set_kitty_image_from_shared_mem_allowed(false)?;
+            .set_kitty_image_from_file_allowed(options.image_files)?
+            .set_kitty_image_from_temp_file_allowed(options.image_files)?
+            .set_kitty_image_from_shared_mem_allowed(options.image_files)?;
         let effects = Rc::new(RefCell::new(Effects::default()));
         let cell_px = Rc::new(Cell::new((0, 0)));
         install_effects(&mut vt, &effects, &cell_px)?;
