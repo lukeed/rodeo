@@ -18,8 +18,9 @@ const HISTORY: usize = 2000;
 const EXIT_REASONS: [&str; 3] = ["exited", "killed", "finished"];
 
 impl App {
-    pub fn vt_options(&self) -> vt::Options {
+    pub fn vt_options(&self, address: &str) -> vt::Options {
         vt::Options {
+            image_files: split(address).0.is_none(),
             scrollback_bytes: self.config.advanced.scrollback_limit_bytes,
             image_bytes: if self.config.kitty_graphics() {
                 vt::Options::default().image_bytes
@@ -83,7 +84,7 @@ impl App {
                 .get(&address)
                 .filter(|t| t.cols > 0 && t.rows > 0)
                 .map_or((80, 24), |t| (t.cols, t.rows));
-            match Pane::new(address.clone(), size, self.vt_options()) {
+            match Pane::new(address.clone(), size, self.vt_options(&address)) {
                 Ok(pane) => self.panes.insert(pane),
                 Err(error) => tracing::error!(%address, %error, "cannot make a terminal"),
             }
@@ -150,7 +151,7 @@ impl App {
         let Some(client) = self.client() else {
             return;
         };
-        let options = self.vt_options();
+        let options = self.vt_options(address);
         let display = self.display();
         let caller = self.caller.clone();
         let Some(pane) = self.panes.get_mut(address) else {

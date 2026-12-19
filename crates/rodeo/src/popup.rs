@@ -342,7 +342,7 @@ impl App {
     }
 
     fn popup_started(&mut self, seq: u64, address: String, size: (u16, u16)) {
-        let options = self.vt_options();
+        let options = self.vt_options(&address);
         let cell_px = self.host.cell_px;
         let Some(popup) = self.popup.as_mut().filter(|p| p.seq == seq) else {
             self.kill(address);
